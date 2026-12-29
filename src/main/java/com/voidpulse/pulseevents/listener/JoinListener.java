@@ -33,6 +33,10 @@ public class JoinListener implements Listener {
             liveUIManager.addPlayer(event.getPlayer());
         }
 
+        if (plugin.getAnnouncementManager() != null) {
+            plugin.getAnnouncementManager().onPlayerJoin();
+        }
+
         if (!plugin.getConfig().getBoolean("update-check.notify-on-join", true)) {
             return;
         }

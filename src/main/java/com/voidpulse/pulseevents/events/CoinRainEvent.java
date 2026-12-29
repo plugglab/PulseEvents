@@ -41,7 +41,7 @@ public class CoinRainEvent implements PulseEvent {
     public CoinRainEvent(JavaPlugin plugin) {
         this.plugin = plugin;
         this.economyManager = ((PulseEvents) plugin).getEconomyManager();
-        rewardKey = new NamespacedKey(plugin, "coin_rain_reward");
+        ensureRewardKey(plugin);
         coinProfile = createCoinProfile();
     }
 
@@ -77,7 +77,7 @@ public class CoinRainEvent implements PulseEvent {
                     }
 
                     meta.setDisplayName(ChatColor.GOLD + "Coin: " + economyManager.format(reward));
-                    meta.addEnchant(Enchantment.DURABILITY, 1, true);
+                    meta.addEnchant(Enchantment.UNBREAKING, 1, true);
                     meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
                     meta.getPersistentDataContainer().set(
                             rewardKey,
@@ -117,6 +117,20 @@ public class CoinRainEvent implements PulseEvent {
     }
 
     public static NamespacedKey getRewardKey() {
+        return rewardKey;
+    }
+
+    /**
+     * Ensures the reward PDC key exists even if the Coin Rain event itself
+     * was never registered (e.g. no Vault economy at startup). The key must
+     * always be non-null because CoinRainListener checks it on every item
+     * pickup, regardless of whether Coin Rain is enabled.
+     */
+    public static NamespacedKey ensureRewardKey(JavaPlugin plugin) {
+        if (rewardKey == null) {
+            rewardKey = new NamespacedKey(plugin, "coin_rain_reward");
+        }
+
         return rewardKey;
     }
 

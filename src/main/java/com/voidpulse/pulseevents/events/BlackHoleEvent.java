@@ -71,13 +71,13 @@ public class BlackHoleEvent implements PulseEvent {
 
     private void spawnParticles() {
         center.getWorld().spawnParticle(Particle.PORTAL, center, 24, 0.7, 0.7, 0.7, 0.05);
-        center.getWorld().spawnParticle(Particle.SMOKE_NORMAL, center, 10, 0.3, 0.3, 0.3, 0.01);
-        center.getWorld().spawnParticle(Particle.SPELL_WITCH, center, 4, 0.15, 0.15, 0.15, 0.0);
+        center.getWorld().spawnParticle(Particle.SMOKE, center, 10, 0.3, 0.3, 0.3, 0.01);
+        center.getWorld().spawnParticle(Particle.WITCH, center, 4, 0.15, 0.15, 0.15, 0.0);
 
         for (int i = 0; i < 10; i++) {
             double angle = (Math.PI * 2D * i) / 10D;
             Location ringPoint = center.clone().add(Math.cos(angle) * 1.4, 0.0, Math.sin(angle) * 1.4);
-            center.getWorld().spawnParticle(Particle.ENCHANTMENT_TABLE, ringPoint, 1, 0.0, 0.0, 0.0, 0.0);
+            center.getWorld().spawnParticle(Particle.ENCHANT, ringPoint, 1, 0.0, 0.0, 0.0, 0.0);
         }
     }
 }

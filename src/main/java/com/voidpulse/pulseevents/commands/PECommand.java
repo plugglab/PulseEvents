@@ -17,17 +17,22 @@ import java.util.Map;
 
 public class PECommand implements CommandExecutor, TabCompleter {
 
+    private final PulseEvents plugin;
     private final EventManager eventManager;
     private final LanguageManager lang;
     private final Map<String, PESubCommand> subCommands = new LinkedHashMap<>();
 
     public PECommand(PulseEvents plugin) {
+        this.plugin = plugin;
         this.eventManager = plugin.getEventManager();
         this.lang = plugin.getLang();
 
         register(new HelpSubCommand(plugin));
         register(new StartSubCommand(plugin));
         register(new StopSubCommand(plugin));
+        register(new ForceSubCommand(plugin));
+        register(new PauseSubCommand(plugin));
+        register(new ResumeSubCommand(plugin));
         register(new StatusSubCommand(plugin));
         register(new QueueSubCommand(plugin));
         register(new VoteSubCommand(plugin));
@@ -116,9 +121,20 @@ public class PECommand implements CommandExecutor, TabCompleter {
                 return filterMatches(args[1], List.of("streak", "points"));
             }
 
-            if ("validate".equals(sub)) {
-                return Collections.emptyList();
+            if ("validate".equals(sub) && canUseSubCommand(sender, "validate")) {
+                return filterMatches(args[1], List.of("dryrun", "config"));
             }
+
+            if ("force".equals(sub) && canUseSubCommand(sender, "force")) {
+                List<String> options = new ArrayList<>(List.of("confirm", "cancel"));
+                options.addAll(eventManager.getRegisteredEventInputNames());
+                return filterMatches(args[1], options);
+            }
+        }
+
+        if (args.length == 3 && "validate".equalsIgnoreCase(args[0]) && "dryrun".equalsIgnoreCase(args[1])
+                && canUseSubCommand(sender, "validate")) {
+            return filterMatches(args[2], customEventFileNames());
         }
 
         if (args.length >= 3 && "queue".equalsIgnoreCase(args[0]) && "add".equalsIgnoreCase(args[1]) && canUseQueue(sender)) {
@@ -146,6 +162,18 @@ public class PECommand implements CommandExecutor, TabCompleter {
         }
 
         return Collections.emptyList();
+    }
+
+    private List<String> customEventFileNames() {
+        List<String> names = new ArrayList<>();
+        java.io.File[] files = new java.io.File(plugin.getDataFolder(), "events")
+                .listFiles((dir, name) -> name.toLowerCase(Locale.ROOT).endsWith(".yml"));
+        if (files != null) {
+            for (java.io.File file : files) {
+                names.add(file.getName());
+            }
+        }
+        return names;
     }
 
     private List<String> getAvailableSubCommands(CommandSender sender) {

@@ -16,16 +16,16 @@ public record FreezeEvent(JavaPlugin plugin) implements PulseEvent {
     @Override
     public void start() {
         for (Player p : Bukkit.getOnlinePlayers()) {
-            p.addPotionEffect(new PotionEffect(PotionEffectType.SLOW, getDuration() * 20, 10, false, false));
-            p.addPotionEffect(new PotionEffect(PotionEffectType.JUMP, getDuration() * 20, 200, false, false));
+            p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, getDuration() * 20, 10, false, false));
+            p.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, getDuration() * 20, 200, false, false));
         }
     }
 
     @Override
     public void stop() {
         for (Player p : Bukkit.getOnlinePlayers()) {
-            p.removePotionEffect(PotionEffectType.SLOW);
-            p.removePotionEffect(PotionEffectType.JUMP);
+            p.removePotionEffect(PotionEffectType.SLOWNESS);
+            p.removePotionEffect(PotionEffectType.JUMP_BOOST);
         }
     }
 

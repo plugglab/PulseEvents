@@ -5,6 +5,7 @@ import com.voidpulse.pulseevents.events.ConfiguredPulseEvent;
 import com.voidpulse.pulseevents.events.ComboPulseEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -115,7 +116,17 @@ public class EventManager {
         return current;
     }
 
+    /** Manual start (/pe start): ignores pause and world schedule rules. */
     public boolean startRandomEvent() {
+        return startRandomEvent(false);
+    }
+
+    /** Started by the scheduler: also applies the world-schedule rules. */
+    public boolean startAutomaticEvent() {
+        return startRandomEvent(true);
+    }
+
+    private boolean startRandomEvent(boolean automatic) {
         if (!eventsSystemEnabled) {
             return false;
         }
@@ -136,6 +147,14 @@ public class EventManager {
             return false;
         }
 
+        if (automatic) {
+            availableEvents = filterByWorldSchedule(availableEvents);
+            if (availableEvents.isEmpty()) {
+                plugin.getLogger().fine("Skipping automatic event: no event is allowed in the worlds players are in.");
+                return false;
+            }
+        }
+
         PulseEvent selectedEvent = selectVotedEvent(availableEvents);
         if (selectedEvent == null) {
             selectedEvent = selectWeightedRandomEvent(availableEvents);
@@ -147,6 +166,81 @@ public class EventManager {
 
         selectedEvent = applyComboIfEligible(selectedEvent, availableEvents);
         return startEvent(selectedEvent);
+    }
+
+    /** Starts one specific event now, skipping chance, cooldowns, votes and world rules. */
+    public boolean forceStartEvent(PulseEvent event) {
+        if (event == null || current != null || Bukkit.getOnlinePlayers().isEmpty()) {
+            return false;
+        }
+
+        return startEvent(event);
+    }
+
+    public boolean isWorldScheduleEnabled() {
+        return plugin.getConfig().getBoolean("world-schedule.enabled", false);
+    }
+
+    /** Whether automatic events may pick this event in the given world (see world-schedule in config.yml). */
+    public boolean isAllowedByWorldSchedule(PulseEvent event, String worldName) {
+        if (!isWorldScheduleEnabled()) {
+            return true;
+        }
+
+        ConfigurationSection rule = plugin.getConfig().getConfigurationSection("world-schedule.worlds." + worldName);
+        if (rule == null) {
+            rule = plugin.getConfig().getConfigurationSection("world-schedule.default");
+        }
+
+        if (rule == null) {
+            return true;
+        }
+
+        if (!rule.getBoolean("auto-events", true)) {
+            return false;
+        }
+
+        List<String> allowed = rule.getStringList("events");
+        if (allowed.isEmpty()) {
+            return true;
+        }
+
+        if (event instanceof ComboPulseEvent combo) {
+            return isAllowedByWorldSchedule(combo.getFirst(), worldName)
+                    && isAllowedByWorldSchedule(combo.getSecond(), worldName);
+        }
+
+        String key = normalizeEventKey(event.getKey());
+        for (String entry : allowed) {
+            if (normalizeEventKey(entry).equals(key)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private List<PulseEvent> filterByWorldSchedule(List<PulseEvent> candidates) {
+        if (!isWorldScheduleEnabled()) {
+            return candidates;
+        }
+
+        Set<String> occupiedWorlds = new HashSet<>();
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            occupiedWorlds.add(player.getWorld().getName());
+        }
+
+        List<PulseEvent> allowed = new ArrayList<>();
+        for (PulseEvent event : candidates) {
+            for (String world : occupiedWorlds) {
+                if (isAllowedByWorldSchedule(event, world)) {
+                    allowed.add(event);
+                    break;
+                }
+            }
+        }
+
+        return allowed;
     }
 
     public boolean isEventVotable(PulseEvent event) {

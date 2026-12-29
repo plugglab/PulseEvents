@@ -12,8 +12,12 @@ import org.bukkit.potion.PotionEffectType;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 public class CustomEventManager {
 
@@ -103,6 +107,104 @@ public class CustomEventManager {
         }
 
         return problems;
+    }
+
+    /**
+     * Builds every custom event file the same way a reload would, without registering anything,
+     * and describes what would happen to each one. Used by /pe validate dryrun.
+     */
+    public List<String> dryRunCustomEvents(String onlyFile) {
+        List<String> lines = new ArrayList<>();
+        File eventsFolder = new File(plugin.getDataFolder(), "events");
+        File[] eventFiles = eventsFolder.listFiles((dir, name) -> name.toLowerCase(Locale.ROOT).endsWith(".yml"));
+        if (eventFiles == null || eventFiles.length == 0) {
+            lines.add(lang.get("command.validate.dryrun-none"));
+            return lines;
+        }
+
+        Arrays.sort(eventFiles, Comparator.comparing(File::getName));
+        Map<String, String> keyOwners = new HashMap<>();
+        int matched = 0;
+
+        for (File eventFile : eventFiles) {
+            YamlConfiguration configuration = YamlConfiguration.loadConfiguration(eventFile);
+            ConfigurationSection section = configuration.getConfigurationSection("event");
+            String fileName = eventFile.getName();
+            String key = section == null ? stripExtension(fileName) : section.getString("key", stripExtension(fileName));
+
+            String previousOwner = section == null || !section.getBoolean("enabled", true)
+                    ? null
+                    : keyOwners.putIfAbsent(key.toLowerCase(Locale.ROOT), fileName);
+
+            if (onlyFile != null && !fileName.equalsIgnoreCase(onlyFile) && !stripExtension(fileName).equalsIgnoreCase(onlyFile)) {
+                continue;
+            }
+            matched++;
+
+            if (section == null) {
+                lines.add(lang.get("command.validate.dryrun-skip", "%file%", fileName, "%reason%", "missing top-level 'event' section"));
+                continue;
+            }
+
+            if (!section.getBoolean("enabled", true)) {
+                lines.add(lang.get("command.validate.dryrun-disabled", "%file%", fileName));
+                continue;
+            }
+
+            List<String> problems = validateEventSection(key, section);
+            if (!problems.isEmpty()) {
+                lines.add(lang.get("command.validate.dryrun-skip", "%file%", fileName, "%reason%", problems.size() + " problem(s)"));
+                for (String problem : problems) {
+                    lines.add(lang.get("command.validate.line", "%message%", "  " + problem));
+                }
+                continue;
+            }
+
+            ConfiguredPulseEvent event = ConfiguredPulseEvent.fromConfig(plugin, lang, economyManager, worldCheck, eventFile, key, section);
+            if (event == null) {
+                lines.add(lang.get("command.validate.dryrun-skip", "%file%", fileName, "%reason%", "no action could be built"));
+                continue;
+            }
+
+            ConfigurationSection actions = section.getConfigurationSection("actions");
+            int actionCount = actions == null ? 0 : actions.getKeys(false).size();
+            List<String> worlds = event.getAllowedWorlds();
+
+            lines.add(lang.get("command.validate.dryrun-ok", "%file%", fileName, "%event%", event.getName(), "%key%", event.getKey()));
+            lines.add(lang.get(
+                    "command.validate.dryrun-detail",
+                    "%duration%", String.valueOf(event.getDuration()),
+                    "%chance%", String.valueOf(event.getChance()),
+                    "%players%", String.valueOf(event.getMinPlayers()),
+                    "%actions%", String.valueOf(actionCount),
+                    "%worlds%", worlds.isEmpty() ? "all" : String.join(", ", worlds),
+                    "%vote%", event.isVoteEnabled() ? "yes" : "no"
+            ));
+
+            if (previousOwner != null) {
+                lines.add(lang.get("command.validate.line", "%message%",
+                        "  key '" + key + "' is also used by " + previousOwner + ", only one of them will work."));
+            }
+            if (event.getChance() == 0) {
+                lines.add(lang.get("command.validate.line", "%message%",
+                        "  chance is 0, so it only runs from the queue, /pe force or votes."));
+            }
+            if (event.getMinPlayers() > plugin.getServer().getMaxPlayers()) {
+                lines.add(lang.get("command.validate.line", "%message%",
+                        "  min-players is higher than the server's max players, it can never start."));
+            }
+            for (String world : worlds) {
+                if (plugin.getServer().getWorld(world) == null) {
+                    lines.add(lang.get("command.validate.line", "%message%", "  allowed world '" + world + "' is not loaded."));
+                }
+            }
+        }
+
+        if (onlyFile != null && matched == 0) {
+            lines.add(lang.get("command.validate.dryrun-not-found", "%file%", onlyFile));
+        }
+
+        return lines;
     }
 
     public void saveEventChance(ConfiguredPulseEvent event) {

@@ -28,8 +28,8 @@ public class RandomEffectsEvent implements PulseEvent {
 
         PotionEffectType[] effects = {
                 PotionEffectType.SPEED,
-                PotionEffectType.JUMP,
-                PotionEffectType.SLOW,
+                PotionEffectType.JUMP_BOOST,
+                PotionEffectType.SLOWNESS,
                 PotionEffectType.BLINDNESS,
                 PotionEffectType.REGENERATION
         };

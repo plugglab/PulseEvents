@@ -12,7 +12,7 @@
     <name>PulseEvents</name>
 
     <properties>
-        <java.version>25</java.version>
+        <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
@@ -34,13 +34,13 @@
     <dependencies>
         <!-- Paper API. Spigot no longer publishes mappings for the 26.x line
              (Mojang ships unobfuscated server jars as of 26.1), so PulseEvents
-             now targets Paper directly. Pinned to a specific build for
-             reproducible builds; swap to the range [26.2.build,) if you want
-             Maven to always resolve the latest 26.2 build instead. -->
+             now targets Paper directly. Pinned to match a 26.1.2 server —
+             bump this (and plugin.yml's api-version) together when you
+             upgrade your server to a newer 26.x release. -->
         <dependency>
             <groupId>io.papermc.paper</groupId>
             <artifactId>paper-api</artifactId>
-            <version>26.2.build.112-stable</version>
+            <version>26.1.2.build.74-stable</version>
             <scope>provided</scope>
         </dependency>
         <!-- VAULT API -->
@@ -62,13 +62,15 @@
     <build>
         <plugins>
 
-            <!-- Java compiler -->
+            <!-- Java compiler. maven.compiler.release is picked up automatically by the
+                 plugin (it's the official user-property for this parameter), but it's
+                 declared explicitly below too so the release level is obvious at a glance. -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.13.0</version>
                 <configuration>
-                    <release>${java.version}</release>
+                    <release>${maven.compiler.release}</release>
                 </configuration>
             </plugin>
 

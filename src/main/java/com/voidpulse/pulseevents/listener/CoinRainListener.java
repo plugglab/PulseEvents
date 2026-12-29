@@ -3,6 +3,7 @@ package com.voidpulse.pulseevents.listener;
 import com.voidpulse.pulseevents.events.CoinRainEvent;
 import com.voidpulse.pulseevents.manager.EconomyManager;
 import com.voidpulse.pulseevents.manager.LanguageManager;
+import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -33,8 +34,13 @@ public class CoinRainListener implements Listener {
             return;
         }
 
+        NamespacedKey rewardKey = CoinRainEvent.getRewardKey();
+        if (rewardKey == null) {
+            return;
+        }
+
         String rewardValue = meta.getPersistentDataContainer().get(
-                CoinRainEvent.getRewardKey(),
+                rewardKey,
                 PersistentDataType.STRING
         );
 

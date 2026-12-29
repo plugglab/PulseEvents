@@ -22,6 +22,7 @@ import com.voidpulse.pulseevents.manager.EventManager;
 import com.voidpulse.pulseevents.manager.LanguageManager;
 import com.voidpulse.pulseevents.manager.LiveUIManager;
 import com.voidpulse.pulseevents.manager.AnnouncementManager;
+import com.voidpulse.pulseevents.manager.ConfigValidator;
 import com.voidpulse.pulseevents.manager.CooldownManager;
 import com.voidpulse.pulseevents.manager.CustomEventManager;
 import com.voidpulse.pulseevents.manager.ProgressionManager;
@@ -30,6 +31,7 @@ import com.voidpulse.pulseevents.placeholder.PulseEventsPlaceholderExpansion;
 import com.voidpulse.pulseevents.update.UpdateChecker;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.util.List;
 import java.util.Objects;
 
 @SuppressWarnings("unused")
@@ -62,6 +64,7 @@ public final class PulseEvents extends JavaPlugin {
         registerCommands();
         registerGameEvents();
         registerPlaceholderExpansion();
+        logConfigProblems();
         startSystems();
 
         getLogger().info("PulseEvents enabled.");
@@ -136,6 +139,8 @@ public final class PulseEvents extends JavaPlugin {
     private void registerGameEvents() {
         eventManager.clearRegisteredEvents();
 
+        CoinRainEvent.ensureRewardKey(this);
+
         if (economyManager.isAvailable()) {
             eventManager.registerEvent(new CoinRainEvent(this));
         } else {
@@ -165,6 +170,23 @@ public final class PulseEvents extends JavaPlugin {
         if (getConfig().getBoolean("update-check.enabled", true)
                 && getConfig().getBoolean("update-check.check-on-startup", true)) {
             updateChecker.check();
+        }
+    }
+
+    /** Problems in config.yml, empty when everything looks fine. */
+    public List<String> validateConfig() {
+        return new ConfigValidator(this, eventManager).validate();
+    }
+
+    private void logConfigProblems() {
+        List<String> problems = validateConfig();
+        if (problems.isEmpty()) {
+            return;
+        }
+
+        getLogger().warning("config.yml has " + problems.size() + " problem(s), run /pe validate config in game to see them again:");
+        for (String problem : problems) {
+            getLogger().warning(" - " + problem);
         }
     }
 

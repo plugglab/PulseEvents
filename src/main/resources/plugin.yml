@@ -1,7 +1,7 @@
 name: PulseEvents
 version: 3.3
 main: com.voidpulse.pulseevents.PulseEvents
-api-version: "26.2"
+api-version: "26.1"
 description: Random events plugin
 author: PluggLab Studio
 website: https://plugglab.github.io/
@@ -13,7 +13,7 @@ softdepend:
 commands:
   pe:
     description: Main command
-    usage: /pe <help|start|stop|status|events|queue|vote|votes|streak|stats|leaderboard|profile|actionbar|validate|toggle|reload|update>
+    usage: /pe <help|start|stop|force|pause|resume|status|events|queue|vote|votes|streak|stats|leaderboard|profile|actionbar|validate|toggle|reload|update>
 
 permissions:
   pulseevents.admin:

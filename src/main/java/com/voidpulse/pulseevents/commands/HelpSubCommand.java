@@ -25,6 +25,9 @@ public class HelpSubCommand extends BaseSubCommand {
         sender.sendMessage(lang.get("command.help.line-help"));
         sender.sendMessage(lang.get("command.help.line-start"));
         sender.sendMessage(lang.get("command.help.line-stop"));
+        sender.sendMessage(lang.get("command.help.line-force"));
+        sender.sendMessage(lang.get("command.help.line-pause"));
+        sender.sendMessage(lang.get("command.help.line-resume"));
         sender.sendMessage(lang.get("command.help.line-status"));
         sender.sendMessage(lang.get("command.help.line-events"));
         sender.sendMessage(lang.get("command.help.line-vote"));

@@ -4,7 +4,7 @@
 
 ### Changed
 
-- Ported to Minecraft 26.x: now targets the Paper API (26.2) instead of Spigot API, since Spigot no longer publishes mappings for the 26.x line. Requires Java 25 and a Paper 26.2+ server.
+- Ported to Minecraft 26.x: now targets the Paper API instead of Spigot API, since Spigot no longer publishes mappings for the 26.x line. Requires Java 25 and a Paper 26.1+ server.
 - Action bar messages now use Paper's native Adventure API instead of the deprecated Bungee `ChatMessageType` path.
 
 ### Added
@@ -12,6 +12,19 @@
 - Seasonal/weekend Pulse Points multiplier: configure `progression.multiplier` to run 2x (or any multiplier) points on chosen days of the week, with an in-game announcement when it's active.
 - Per-event cooldowns: `event-cooldowns.*` lets you set a minimum time between runs of a specific event (or a global default), separate from the `/pe start` command cooldown.
 - Smarter random event weighting: `weighting.recency-bias` biases event selection away from whatever ran most recently, decaying back to normal chance over a configurable window (enabled by default).
+- `/pe pause` and `/pe resume`: stop automatic and queued events from starting without turning the system off. The countdown to the next event is frozen and picks up where it left off. A running event finishes normally. Manual starts still work while paused.
+- `/pe force <event>` starts one specific event right away, skipping chance, per-event cooldowns, votes, pause and world rules. It asks for `/pe force confirm` first (`force.confirm-seconds`, default 15) and won't replace an event that's already running.
+- Per-world scheduling (`world-schedule.*`, off by default): choose which events the automatic scheduler may pick in each world, or turn automatic events off in a world. Only worlds players are currently in count.
+- Empty-server recovery (`recovery.*`): when an automatic event is due and nobody is online, it now waits and starts `start-delay-seconds` (default 60) after the first player joins, instead of skipping a whole interval. Set `when-empty: reschedule` for the old behaviour.
+- config.yml check: `/pe reload` now lists problems in config.yml and custom event files (bad intervals, chances outside 0–100, unknown event keys, worlds or boss bar colours, reward modes, level order and more). They're also logged at startup, and `/pe validate config` shows them on demand.
+- `/pe validate dryrun [file]` loads every custom event file the way a reload would, without registering anything, and shows what each one would do: name, key, duration, chance, min players, action count, worlds, and why a file would be skipped. Also warns about duplicate keys, chance 0 and unloaded worlds.
+- `/pe status` now shows whether events are paused, waiting for a player, or how long until the next automatic event.
+
+### Fixed
+
+- Updated several Bukkit enum constants that were removed in the 26.x API cleanup: `Particle.SMOKE_NORMAL`→`SMOKE`, `SPELL_WITCH`→`WITCH`, `ENCHANTMENT_TABLE`→`ENCHANT`; `Enchantment.DURABILITY`→`UNBREAKING`; `PotionEffectType.SLOW`→`SLOWNESS`, `JUMP`→`JUMP_BOOST`.
+- `plugin.yml`'s `api-version` and the compile-time Paper API dependency now target 26.1 instead of 26.2, matching currently-deployed Paper servers. Bump both together when you move to a 26.2 server.
+- Fixed a crash on every single item pickup (by any player, not just from Coin Rain) when no Vault economy provider is available at startup. `CoinRainEvent`'s reward key is now always initialized regardless of Vault availability, and `CoinRainListener` no longer passes a null key into the item's persistent data container.
 
 ## 3.2
 

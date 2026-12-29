@@ -63,6 +63,35 @@ announcements:
 queue:
   retry-delay-seconds: 15
 
+#what happens when an automatic event is due but nobody is online.
+#wait-for-player: hold the event and start it start-delay-seconds after someone joins.
+#reschedule: skip it and wait a full min/max interval again (old behaviour).
+recovery:
+  when-empty: wait-for-player
+  start-delay-seconds: 60
+
+#/pe force <event> must be confirmed with /pe force confirm within this many seconds.
+force:
+  confirm-seconds: 15
+
+#limit which events the automatic scheduler may pick, per world. Only worlds that
+#players are currently in count. Manual starts (/pe start, /pe force) ignore this.
+#auto-events: false stops automatic events for players in that world.
+#events: list of event keys (see /pe events); leave empty to allow every event.
+#worlds not listed under "worlds" use "default".
+world-schedule:
+  enabled: false
+  default:
+    auto-events: true
+    events: []
+  worlds:
+    world_nether:
+      auto-events: false
+    event_world:
+      events:
+        - meteor-shower
+        - coin-rain
+
 bossbar:
   enabled: true
   color: BLUE
